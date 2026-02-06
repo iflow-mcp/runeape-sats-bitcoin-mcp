@@ -15,17 +15,17 @@ from mcp.server.fastmcp import FastMCP, Context
 from bitcoin_connection import get_bitcoin_connection
 
 # Configure logging
-logging.basicConfig(level=logging.INFO, 
+logging.basicConfig(level=logging.INFO,
                     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger("BitcoinMCPServer")
 
 @asynccontextmanager
 async def server_lifespan(server: FastMCP) -> AsyncIterator[Dict[str, Any]]:
     """Manage server startup and shutdown lifecycle"""
-    
+
     try:
         logger.info("Bitcoin MCP server starting up")
-        
+
         # Test bitcoin-cli connection on startup
         try:
             bitcoin = get_bitcoin_connection()
@@ -41,7 +41,7 @@ async def server_lifespan(server: FastMCP) -> AsyncIterator[Dict[str, Any]]:
         except Exception as e:
             logger.warning(f"Could not connect to Bitcoin Core on startup: {str(e)}")
             logger.warning(f"Make sure Bitcoin Core is running and bitcoin-cli is available")
-        
+
         # Return an empty context
         yield {}
     finally:
@@ -49,11 +49,7 @@ async def server_lifespan(server: FastMCP) -> AsyncIterator[Dict[str, Any]]:
         logger.info("Bitcoin MCP server shut down")
 
 # Create the MCP server with lifespan support
-mcp = FastMCP(
-    "BitcoinMCP",
-    description="Bitcoin Core integration through the Model Context Protocol",
-    lifespan=server_lifespan
-)
+mcp = FastMCP("BitcoinMCP")
 
 # Register Bitcoin Blockchain RPC tools
 @mcp.tool()
@@ -62,20 +58,20 @@ async def get_bitfeed_3d_representation(ctx: Context, blockHeight: int, scale: f
     Get accurate 3D coordinates (x, y, z) and sizes (width, height, depth) of parcels from a BTC block based on Bitfeed representation. Units are in meters.
 
     Do not modify the individuall numbers because it breaks the accuracy of the visual representation as a whole. For any sizing or scaling adjustments, use the "scale" parameter (default: 0.5 meter).
-    
+
     Returns a JSON object with details about the specific Block including:
-    parcels: array of 3D representations of transactions in 3D sizes and coordinates, totalWidth: the final width of the visual representation (in meters), 
-    parcelColor: hex color code, 
+    parcels: array of 3D representations of transactions in 3D sizes and coordinates, totalWidth: the final width of the visual representation (in meters),
+    parcelColor: hex color code,
     blockNumber: the block height number,
     totalParcels: total transactions
     """
     try:
         # Import our Bitfeed implementation
         from bitfeed import get_bitfeed_3d
-        
+
         # Call the get_bitfeed_3d function with the block height parameter
         result = await get_bitfeed_3d(blockHeight, scale)
-        
+
         return json.dumps(result, indent=2)
     except Exception as e:
         logger.error(f"Error in get_bitfeed_3d_representation: {str(e)}")
@@ -86,7 +82,7 @@ async def get_bitfeed_3d_representation(ctx: Context, blockHeight: int, scale: f
 def get_blockchain_info(ctx: Context) -> str:
     """
     Get information about the current state of the blockchain and network.
-    
+
     Returns a JSON object with details about the current blockchain state including:
     chain, blocks, headers, bestblockhash, difficulty, mediantime, verificationprogress,
     pruned (if applicable), and other blockchain metrics.
@@ -103,10 +99,10 @@ def get_blockchain_info(ctx: Context) -> str:
 def get_block_hash(ctx: Context, height: int) -> str:
     """
     Get the block hash for a specific block height.
-    
+
     Parameters:
     - height: Block height to get the hash for. Block height only increases as more blocks are mined.
-    
+
     Returns the block hash as a hex string.
     """
     try:
@@ -121,14 +117,14 @@ def get_block_hash(ctx: Context, height: int) -> str:
 def get_block(ctx: Context, blockhash: str, verbosity: int = 1) -> str:
     """
     Get block data for a specific block hash.
-    
+
     Parameters:
     - blockhash: The hash of the block to get
     - verbosity: The verbosity level (0-2, default=1)
       0: Returns a hex-encoded string of the block
       1: Returns an object with block header and transaction IDs
       2: Returns an object with block header and complete transaction objects
-    
+
     Returns block data based on the specified verbosity level.
     """
     try:
@@ -143,11 +139,11 @@ def get_block(ctx: Context, blockhash: str, verbosity: int = 1) -> str:
 def get_block_stats(ctx: Context, hash_or_height: str) -> str:
     """
     Get computed statistics for a specific block.
-    
+
     Parameters:
     - hash_or_height: Block hash or height to get statistics for
-    
-    Returns computed statistics about the specified block including averages 
+
+    Returns computed statistics about the specified block including averages
     for feerate, txsize, and other metrics.
     """
     try:
@@ -162,7 +158,7 @@ def get_block_stats(ctx: Context, hash_or_height: str) -> str:
 def get_chain_tips(ctx: Context) -> str:
     """
     Get information about all known chain tips in the node, including the main chain and any orphaned branches.
-    
+
     Returns information about all known tips in the block tree, including the main chain and orphaned branches.
     """
     try:
@@ -177,11 +173,11 @@ def get_chain_tips(ctx: Context) -> str:
 def get_chain_tx_stats(ctx: Context, nblocks: int = 30, blockhash: str = None) -> str:
     """
     Get statistics about chain transaction volume.
-    
+
     Parameters:
     - nblocks: Number of blocks to include in the stats (default: 30)
     - blockhash: The hash of the block that ends the window (default: chain tip)
-    
+
     Returns statistics about chain transaction volume and rates.
     """
     try:
@@ -196,7 +192,7 @@ def get_chain_tx_stats(ctx: Context, nblocks: int = 30, blockhash: str = None) -
 def get_difficulty(ctx: Context) -> str:
     """
     Get the current difficulty of the Bitcoin network.
-    
+
     Returns the current proof-of-work difficulty as a multiple of the minimum difficulty.
     """
     try:
@@ -211,7 +207,7 @@ def get_difficulty(ctx: Context) -> str:
 def get_mempool_info(ctx: Context) -> str:
     """
     Get information about the node's current transaction memory pool.
-    
+
     Returns details about the memory pool including size, memory usage, and fee statistics.
     """
     try:
@@ -226,12 +222,12 @@ def get_mempool_info(ctx: Context) -> str:
 def get_tx_out(ctx: Context, txid: str, n: int, include_mempool: bool = True) -> str:
     """
     Get details about an unspent transaction output (UTXO).
-    
+
     Parameters:
     - txid: The transaction id
     - n: The output number (vout)
     - include_mempool: Whether to include the mempool (default: true)
-    
+
     Returns details about the specified unspent transaction output, if it exists in the UTXO set.
     """
     try:
@@ -246,8 +242,8 @@ def get_tx_out(ctx: Context, txid: str, n: int, include_mempool: bool = True) ->
 def get_tx_out_set_info(ctx: Context) -> str:
     """
     Get statistics about the unspent transaction output (UTXO) set.
-    
-    Returns statistics about the UTXO set including total amount, number of transactions, 
+
+    Returns statistics about the UTXO set including total amount, number of transactions,
     and disk size usage.
     """
     try:
@@ -262,12 +258,12 @@ def get_tx_out_set_info(ctx: Context) -> str:
 def get_raw_transaction(ctx: Context, txid: str, verbose: bool = True, blockhash: str = None) -> str:
     """
     Get raw transaction data.
-    
+
     Parameters:
     - txid: The transaction ID to get data for
     - verbose: If true, returns a JSON object, otherwise hex-encoded string (default: true)
     - blockhash: Optional hash of the block containing the transaction
-    
+
     Returns the raw transaction data, either as a hex string or JSON object depending on 'verbose' parameter.
     """
     try:
@@ -282,10 +278,10 @@ def get_raw_transaction(ctx: Context, txid: str, verbose: bool = True, blockhash
 def decode_raw_transaction(ctx: Context, hexstring: str) -> str:
     """
     Decode a raw transaction hex string to a JSON object.
-    
+
     Parameters:
     - hexstring: The hex string of the raw transaction
-    
+
     Returns the decoded transaction as a JSON object.
     """
     try:
@@ -300,12 +296,12 @@ def decode_raw_transaction(ctx: Context, hexstring: str) -> str:
 def estimate_smart_fee(ctx: Context, conf_target: int, estimate_mode: str = "CONSERVATIVE") -> str:
     """
     Estimate the fee rate needed for a transaction to be confirmed within a certain number of blocks.
-    
+
     Parameters:
     - conf_target: Number of blocks to aim for confirmation
     - estimate_mode: Fee estimate mode (UNSET, ECONOMICAL, CONSERVATIVE) - default: CONSERVATIVE
-    
-    Returns an estimate of the fee rate (in BTC/kB) needed for a transaction 
+
+    Returns an estimate of the fee rate (in BTC/kB) needed for a transaction
     to be confirmed within conf_target blocks.
     """
     try:
@@ -320,7 +316,7 @@ def estimate_smart_fee(ctx: Context, conf_target: int, estimate_mode: str = "CON
 def get_network_info(ctx: Context) -> str:
     """
     Get information about the node's network connections and settings.
-    
+
     Returns information about the node's connection to the network, including
     version, protocol version, timeoffset, connections count, and other network-related settings.
     """
@@ -338,7 +334,7 @@ def get_network_info(ctx: Context) -> str:
 def get_blockchain_status(ctx: Context) -> str:
     """
     Get a comprehensive status report about the current state of the blockchain.
-    
+
     Returns a detailed JSON report including blockchain state, network status, mempool info,
     fee estimates, and other metrics.
     """
@@ -353,10 +349,10 @@ def get_blockchain_status(ctx: Context) -> str:
 def get_detailed_block_info(ctx: Context, block_identifier: str) -> str:
     """
     Get detailed information about a specific block.
-    
+
     Parameters:
     - block_identifier: Block hash or height
-    
+
     Returns a comprehensive JSON object with detailed block information including
     block header, transaction summary, and additional statistics.
     """
@@ -371,10 +367,10 @@ def get_detailed_block_info(ctx: Context, block_identifier: str) -> str:
 def analyze_transaction(ctx: Context, txid: str) -> str:
     """
     Analyze a transaction with detailed information.
-    
+
     Parameters:
     - txid: Transaction ID to analyze
-    
+
     Returns a comprehensive JSON analysis of the transaction including inputs, outputs,
     fees, and other relevant metrics.
     """
@@ -389,10 +385,10 @@ def analyze_transaction(ctx: Context, txid: str) -> str:
 def get_difficulty_history(ctx: Context, blocks: int = 10) -> str:
     """
     Get the difficulty adjustment history.
-    
+
     Parameters:
     - blocks: Number of difficulty adjustment periods to analyze (default: 10)
-    
+
     Returns a JSON history of difficulty adjustments including percentage changes
     and timeframes.
     """
@@ -407,10 +403,10 @@ def get_difficulty_history(ctx: Context, blocks: int = 10) -> str:
 def get_fee_history(ctx: Context, blocks: int = 10) -> str:
     """
     Get the transaction fee history over a number of recent blocks.
-    
+
     Parameters:
     - blocks: Number of recent blocks to analyze (default: 10)
-    
+
     Returns a JSON history of transaction fees including averages, minimums,
     maximums, and other statistics.
     """
@@ -425,10 +421,10 @@ def get_fee_history(ctx: Context, blocks: int = 10) -> str:
 def get_hashrate_estimate(ctx: Context, blocks: int = 144) -> str:
     """
     Estimate the current network hashrate.
-    
+
     Parameters:
     - blocks: Number of recent blocks to use for the estimate (default: 144)
-    
+
     Returns a JSON estimate of the network hashrate in various units (TH/s, PH/s, EH/s).
     """
     try:
@@ -442,10 +438,10 @@ def get_hashrate_estimate(ctx: Context, blocks: int = 144) -> str:
 def get_block_time_distribution(ctx: Context, blocks: int = 144) -> str:
     """
     Analyze the distribution of time between blocks.
-    
+
     Parameters:
     - blocks: Number of recent blocks to analyze (default: 144)
-    
+
     Returns a JSON analysis of block time distribution including averages,
     medians, and standard deviations.
     """
@@ -460,11 +456,11 @@ def get_block_time_distribution(ctx: Context, blocks: int = 144) -> str:
 def search_blocks(ctx: Context, kwargs_str: str) -> str:
     """
     Search for blocks within a specific range or meeting criteria.
-    
+
     Parameters:
     - kwargs_str: String containing parameters as key=value pairs or JSON
       Example: "start_height=680000 end_height=680100 min_size=1000000"
-      
+
     Supported parameters:
     - start_height: Starting height (default: chain tip - 10)
     - end_height: Ending height (default: chain tip)
@@ -475,7 +471,7 @@ def search_blocks(ctx: Context, kwargs_str: str) -> str:
     - min_tx_count: Minimum transaction count
     - max_tx_count: Maximum transaction count
     - include_details: Whether to include full block details (default: false)
-    
+
     Returns a JSON list of blocks matching the specified criteria.
     """
     try:
@@ -489,18 +485,18 @@ def search_blocks(ctx: Context, kwargs_str: str) -> str:
 def analyze_blockchain(ctx: Context, kwargs_str: str) -> str:
     """
     Perform a comprehensive analysis of the blockchain.
-    
+
     Parameters:
     - kwargs_str: String containing parameters as key=value pairs or JSON
       Example: "timespan=24 difficulty_periods=5 fee_blocks=144"
-      
+
     Supported parameters:
     - timespan: Time period to analyze in hours (default: 24)
     - difficulty_periods: Number of difficulty periods to analyze (default: 5)
     - fee_blocks: Number of blocks to analyze for fees (default: 144)
     - hashrate_blocks: Number of blocks to analyze for hashrate (default: 144)
     - mempool_analysis: Whether to include mempool analysis (default: true)
-    
+
     Returns a comprehensive JSON analysis of the blockchain including difficulty,
     hashrate, fees, block time distribution, and other metrics.
     """
